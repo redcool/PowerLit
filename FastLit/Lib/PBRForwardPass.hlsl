@@ -326,7 +326,7 @@ float4 frag (v2f i
             specTerm = clamp(specTerm,0,100);
         #elif defined(_PBRMODE_CHARLIE)
         // }else if(_PbrMode == 2){
-            specTerm = CharlieD(nh, roughness);
+            specTerm = CharlieD(roughness, nh);
             specTerm = smoothstep(_ClothRange.x,_ClothRange.y,specTerm);
             specTerm = clamp(specTerm,0,100);
             // return specTerm* albedo.xyzx;

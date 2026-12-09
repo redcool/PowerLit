@@ -132,7 +132,7 @@ float4 frag (v2f i) : SV_Target
             specTerm = D_GGXAnisoNoPI(th,bh,nh,anisoRough,1 - anisoRough);
         #elif defined(_PBRMODE_CHARLIE)
         // }else if(_PbrMode == 2){
-            specTerm = CharlieD(nh, roughness);
+            specTerm = CharlieD(roughness, nh);
         // }
         #endif
         // will show strange color, exceed range

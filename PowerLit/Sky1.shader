@@ -14,6 +14,18 @@ Shader "Skybox/Sky1"
     [GroupItem(Main)]_Exposure("Exposure", Range(0, 8)) = 1.3
     // [GroupItem(Main)]_MoonSize ("Moon Size", Range(0,1)) = 0.04
     [GroupVectorSlider(Main,min max,0_1 0_1,moon halo range)] _MoonSizeRange ("Moon Size Range", Vector) = (0.999,1,0,0)
+
+    [Group(Cloud)]
+    [GroupToggle(Cloud,CLOUD_ON)]_CloudOn("_CloudOn",int) = 0
+    [GroupItem(Cloud)] [NoScaleOffset]_NoiseTex("_NoiseTex",3d) = ""{}
+    [GroupItem(Cloud)]_Scale("Scale",float) = 1
+    [GroupItem(Cloud)]_Speed("Speed",float) = 1
+    [GroupVectorSlider(Cloud,Min Max,0_1 0_1)]_Distribution("_Distribution",vector) = (0.2,0.4,1,1)
+    [GroupItem(Cloud)]_CloudIntensity("_CloudIntensity",float) = 1
+    [GroupItem(Cloud)]_CloudDir("_CloudDir",vector) = (1,1,1,1)
+    [GroupItem(Cloud)]_CloudDisappearHeight("_CloudDisappearHeight",range(-1,1)) = 0.1
+    [GroupItem(Cloud)]_CloudMaxColor("_CloudMaxColor",color) = (1,1,1,1)
+    [GroupItem(Cloud)]_CloudMinColor("_CloudMinColor",color) = (0,0,0.5,1)
     }
 
     SubShader
@@ -24,10 +36,14 @@ Shader "Skybox/Sky1"
         Pass
         {
             HLSLPROGRAM
+            #define DRP
             #pragma vertex vert
             #pragma fragment frag
-            #define DRP
+            #pragma shader_feature CLOUD_ON
+
+
             #include "../../PowerShaderLib/Lib/UnityLib.hlsl"
+            #include "../../PowerShaderLib/Lib/SkyLib.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half _Exposure;
@@ -39,6 +55,17 @@ Shader "Skybox/Sky1"
                 half2 _SunSizeRange;
                 // half _MoonSize;
                 half2 _MoonSizeRange;
+
+                //cloud
+                // #if defined(CLOUD_ON)
+                float _Scale,_Speed;
+                sampler3D _NoiseTex;
+                float2 _Distribution;
+                float3 _CloudDir;
+                float _CloudIntensity;
+                float _CloudDisappearHeight;
+                half3 _CloudMaxColor,_CloudMinColor;
+                // #endif                
             CBUFFER_END
 
             struct appdata
@@ -55,6 +82,7 @@ Shader "Skybox/Sky1"
                 half3 groundColor:TEXCOORD1;
                 half3 skyColor : TEXCOORD2;
                 half3 sunColor : TEXCOORD3;
+                float3 vertex: TEXCOORD4; // local vertex position, for cloud
             };
 
             // RGB wavelengths
@@ -330,6 +358,7 @@ Shader "Skybox/Sky1"
 
                 // remove matrix translate
                 o.worldPos = mul((float3x3)unity_ObjectToWorld, v.vertex.xyz);
+                o.vertex = v.vertex.xyz;
 
                 CalcColors(o.skyColor,o.groundColor,o.sunColor,o.worldPos.xyz);
                 return o;
@@ -349,6 +378,10 @@ Shader "Skybox/Sky1"
                     i.sunColor * CalcSunAtten(lightDir,ray,_SunSizeRange) 
                     + CalcSunAtten(lightDir,-ray,_MoonSizeRange)
                     : 0;
+
+                #if defined(CLOUD_ON)
+                    col += CalcCloud(i.vertex, _NoiseTex, _CloudDir, _Scale, _Speed, _Distribution, _CloudIntensity, _CloudDisappearHeight, _CloudMaxColor, _CloudMinColor, _Exposure);
+                #endif
 
                 return half4(col,1);
             }

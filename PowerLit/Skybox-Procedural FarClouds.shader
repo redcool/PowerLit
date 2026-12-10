@@ -13,17 +13,17 @@ Properties {
 
     [GroupItem(Main)]_Exposure("Exposure", Range(0, 8)) = 1.3
 
-    [Group(Noise)]
-    [GroupToggle(Noise,CLOUD_ON)]_CloudOn("_CloudOn",int) = 0
-    [GroupItem(Noise)] [NoScaleOffset]_NoiseTex("_NoiseTex",3d) = ""{}
-    [GroupItem(Noise)]_Scale("Scale",float) = 1
-    [GroupItem(Noise)]_Speed("Speed",float) = 1
-    [GroupVectorSlider(Noise,Min Max,0_1 0_1)]_Distribution("_Distribution",vector) = (0.2,0.4,1,1)
-    [GroupItem(Noise)]_CloudIntensity("_CloudIntensity",float) = 1
-    [GroupItem(Noise)]_CloudDir("_CloudDir",vector) = (1,1,1,1)
-    [GroupItem(Noise)]_CloudDisappearHeight("_CloudDisappearHeight",range(-1,1)) = 0.1
-    [GroupItem(Noise)]_CloudMaxColor("_CloudMaxColor",color) = (1,1,1,1)
-    [GroupItem(Noise)]_CloudMinColor("_CloudMinColor",color) = (0,0,0.5,1)
+    [Group(Cloud)]
+    [GroupToggle(Cloud,CLOUD_ON)]_CloudOn("_CloudOn",int) = 0
+    [GroupItem(Cloud)] [NoScaleOffset]_NoiseTex("_NoiseTex",3d) = ""{}
+    [GroupItem(Cloud)]_Scale("Scale",float) = 1
+    [GroupItem(Cloud)]_Speed("Speed",float) = 1
+    [GroupVectorSlider(Cloud,Min Max,0_1 0_1)]_Distribution("_Distribution",vector) = (0.2,0.4,1,1)
+    [GroupItem(Cloud)]_CloudIntensity("_CloudIntensity",float) = 1
+    [GroupItem(Cloud)]_CloudDir("_CloudDir",vector) = (1,1,1,1)
+    [GroupItem(Cloud)]_CloudDisappearHeight("_CloudDisappearHeight",range(-1,1)) = 0.1
+    [GroupItem(Cloud)]_CloudMaxColor("_CloudMaxColor",color) = (1,1,1,1)
+    [GroupItem(Cloud)]_CloudMinColor("_CloudMinColor",color) = (0,0,0.5,1)
 
     [Group(Weather)]
     [GroupToggle(Weather)]_FogOn("_FogOn",int) = 0
@@ -71,9 +71,10 @@ SubShader {
 
 
         #include "../../PowerShaderLib/Lib/FogLib.hlsl"
+        #include "../../PowerShaderLib/Lib/SkyLib.hlsl"
 
         #pragma multi_compile _SUNDISK_NONE _SUNDISK_SIMPLE _SUNDISK_HIGH_QUALITY
-        #pragma multi_compile _ CLOUD_ON
+        #pragma shader_feature CLOUD_ON
 // ====================== redefine, PowerLitWeatherControl will pass _GlobalSkyExposure
         #define _Exposure ((_GlobalSkyExposure?_GlobalSkyExposure:1) *_Exposure)
 // ====================== end
@@ -406,18 +407,7 @@ SubShader {
         }
 
         float3 Cloud(float3 localPos){
-            localPos /= (max(localPos.y,0.008*4) + 0.015*4); // make clouds more dense when closer to horizon
-            float4 noise = tex3D(_NoiseTex,localPos * _Scale + _CloudDir * _Time.x * _Speed);
-            float upAtten = max(0.05,dot(_WorldSpaceLightPos0.xyz,half3(0,1,0)));
-            float noiseAtten = (dot(1-noise.xyz,half3(0,0.5,1))) ;
-            // noiseAtten = (noiseAtten*noiseAtten);
-
-            float cloud = smoothstep(_Distribution.x,_Distribution.y,1 - noise.x) * _CloudIntensity;
-            cloud *= smoothstep(0.,0.3,localPos.y - _CloudDisappearHeight);
-            cloud *= noiseAtten  * upAtten;
-            cloud *= _Exposure;
-            cloud = saturate(cloud);
-            return lerp(_CloudMinColor,_CloudMaxColor, cloud) * cloud;
+            return CalcCloud(localPos, _NoiseTex, _CloudDir, _Scale, _Speed, _Distribution, _CloudIntensity, _CloudDisappearHeight, _CloudMaxColor, _CloudMinColor, _Exposure);
         }
 
         half4 frag (v2f IN) : SV_Target

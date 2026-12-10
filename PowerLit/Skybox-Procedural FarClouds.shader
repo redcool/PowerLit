@@ -406,6 +406,7 @@ SubShader {
         }
 
         float3 Cloud(float3 localPos){
+            localPos /= (max(localPos.y,0.008*4) + 0.015*4); // make clouds more dense when closer to horizon
             float4 noise = tex3D(_NoiseTex,localPos * _Scale + _CloudDir * _Time.x * _Speed);
             float upAtten = max(0.05,dot(_WorldSpaceLightPos0.xyz,half3(0,1,0)));
             float noiseAtten = (dot(1-noise.xyz,half3(0,0.5,1))) ;
